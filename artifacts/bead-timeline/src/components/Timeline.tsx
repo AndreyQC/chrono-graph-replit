@@ -162,46 +162,78 @@ export default function Timeline({ days }: TimelineProps) {
         </div>
       );
     } else {
-      // Collapsed run — render a single vertical bar
-      const barHeight = seg.count * EMPTY_DAY_HEIGHT;
-      const endMonthLabel = format(parseISO(seg.lastDate), "LLLL yyyy", { locale: ru });
-      const spansMonths = endMonthLabel !== monthLabel;
+      // Collapsed run — top dot + 100px bar + bottom dot + count label
+      const DOT = 6;
+      const BAR_H = 100;
+      const ROW_H = EMPTY_DAY_HEIGHT;
 
       elements.push(
         <div
           key={`collapsed-${seg.firstDate}`}
-          className="relative flex items-center justify-center"
-          style={{ height: barHeight }}
+          className="relative flex flex-col items-center"
         >
-          {/* the bar itself */}
-          <motion.div
-            initial={{ scaleY: 0, opacity: 0 }}
-            animate={{ scaleY: 1, opacity: 1 }}
-            transition={{ duration: 0.35, ease: "easeOut" }}
-            style={{
-              width: 6,
-              height: "100%",
-              borderRadius: 3,
-              background: "linear-gradient(to bottom, var(--cg-bead-empty-border), var(--cg-bead-empty-bg), var(--cg-bead-empty-border))",
-              transformOrigin: "top",
-            }}
-          />
-          {/* label to the right */}
-          <span
-            className="absolute font-mono"
-            style={{
-              left: "calc(50% + 12px)",
-              top: "50%",
-              transform: "translateY(-50%)",
-              fontSize: 9,
-              color: "var(--cg-text-legend)",
-              letterSpacing: "0.06em",
-              whiteSpace: "nowrap",
-              opacity: 0.7,
-            }}
+          {/* top dot */}
+          <div
+            className="flex items-center justify-center"
+            style={{ height: ROW_H }}
           >
-            {seg.count} дн.{spansMonths ? ` · до ${endMonthLabel}` : ""}
-          </span>
+            <div
+              className="rounded-full"
+              style={{
+                width: DOT,
+                height: DOT,
+                background: "var(--cg-bead-empty-bg)",
+                border: "1px solid var(--cg-bead-empty-border)",
+              }}
+            />
+          </div>
+
+          {/* bar + label */}
+          <div className="relative flex items-center justify-center" style={{ height: BAR_H }}>
+            <motion.div
+              initial={{ scaleY: 0, opacity: 0 }}
+              animate={{ scaleY: 1, opacity: 1 }}
+              transition={{ duration: 0.35, ease: "easeOut" }}
+              style={{
+                width: DOT,
+                height: BAR_H,
+                borderRadius: 3,
+                background: "linear-gradient(to bottom, var(--cg-bead-empty-border), var(--cg-bead-empty-bg), var(--cg-bead-empty-border))",
+                transformOrigin: "top",
+              }}
+            />
+            <span
+              className="absolute font-mono"
+              style={{
+                left: "calc(50% + 12px)",
+                top: "50%",
+                transform: "translateY(-50%)",
+                fontSize: 9,
+                color: "var(--cg-text-legend)",
+                letterSpacing: "0.06em",
+                whiteSpace: "nowrap",
+                opacity: 0.7,
+              }}
+            >
+              {seg.count} дн.
+            </span>
+          </div>
+
+          {/* bottom dot */}
+          <div
+            className="flex items-center justify-center"
+            style={{ height: ROW_H }}
+          >
+            <div
+              className="rounded-full"
+              style={{
+                width: DOT,
+                height: DOT,
+                background: "var(--cg-bead-empty-bg)",
+                border: "1px solid var(--cg-bead-empty-border)",
+              }}
+            />
+          </div>
         </div>
       );
     }
