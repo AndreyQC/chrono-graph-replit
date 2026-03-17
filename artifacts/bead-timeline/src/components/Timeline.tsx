@@ -57,9 +57,9 @@ export default function Timeline({ days }: TimelineProps) {
   }, [handleScroll]);
 
   useEffect(() => {
-    const lastActive = [...days].reverse().find((d) => d.active);
-    if (lastActive) {
-      const idx = days.findIndex((d) => d.date === lastActive.date);
+    const firstActive = days.find((d) => d.active);
+    if (firstActive) {
+      const idx = days.findIndex((d) => d.date === firstActive.date);
       const el = dayRefs.current[idx];
       if (el) {
         setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 300);

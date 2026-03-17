@@ -106,5 +106,5 @@ export function parseTimeline(data: RawData): TimelineDay[] {
       emailFiles: dayData?.emailFiles ?? [],
       otherFiles: dayData?.otherFiles ?? [],
     };
-  });
+  }).reverse();
 }
