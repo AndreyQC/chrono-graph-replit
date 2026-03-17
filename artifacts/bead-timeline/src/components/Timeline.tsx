@@ -1,4 +1,4 @@
-import { useState, useRef, useEffect, useCallback, type ReactNode } from "react";
+import { useState, useRef, useEffect, useCallback, useMemo, type ReactNode } from "react";
 import { format, parseISO } from "date-fns";
 import { ru } from "date-fns/locale";
 import { motion } from "framer-motion";
@@ -6,13 +6,40 @@ import { TimelineDay, TimelineFile } from "../lib/parseTimeline";
 import Bead from "./Bead";
 import FilePreview from "./FilePreview";
 
+const EMPTY_DAY_HEIGHT = 28;
+const COLLAPSE_THRESHOLD = 5;
+
 interface TimelineProps {
   days: TimelineDay[];
 }
 
-interface MonthGroup {
-  label: string;
-  startIndex: number;
+type Segment =
+  | { kind: "active"; day: TimelineDay }
+  | { kind: "empty"; day: TimelineDay }
+  | { kind: "collapsed"; count: number; firstDate: string; lastDate: string };
+
+function buildSegments(days: TimelineDay[]): Segment[] {
+  const result: Segment[] = [];
+  let i = 0;
+  while (i < days.length) {
+    if (days[i].active) {
+      result.push({ kind: "active", day: days[i] });
+      i++;
+    } else {
+      let j = i;
+      while (j < days.length && !days[j].active) j++;
+      const count = j - i;
+      if (count > COLLAPSE_THRESHOLD) {
+        result.push({ kind: "collapsed", count, firstDate: days[i].date, lastDate: days[j - 1].date });
+      } else {
+        for (let k = i; k < j; k++) {
+          result.push({ kind: "empty", day: days[k] });
+        }
+      }
+      i = j;
+    }
+  }
+  return result;
 }
 
 export default function Timeline({ days }: TimelineProps) {
@@ -20,33 +47,23 @@ export default function Timeline({ days }: TimelineProps) {
   const [selectedFile, setSelectedFile] = useState<TimelineFile | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const [stickyHeader, setStickyHeader] = useState<string>("");
+  const beadRefs = useRef<Map<string, HTMLDivElement>>(new Map());
 
-  const monthGroups: MonthGroup[] = [];
-  days.forEach((day, i) => {
-    const label = format(parseISO(day.date), "LLLL yyyy", { locale: ru });
-    if (monthGroups.length === 0 || monthGroups[monthGroups.length - 1].label !== label) {
-      monthGroups.push({ label, startIndex: i });
-    }
-  });
-
-  const dayRefs = useRef<(HTMLDivElement | null)[]>([]);
+  const segments = useMemo(() => buildSegments(days), [days]);
 
   const handleScroll = useCallback(() => {
     const container = scrollRef.current;
     if (!container) return;
     const containerTop = container.getBoundingClientRect().top;
-
-    let currentMonth = "";
-    for (let i = 0; i < days.length; i++) {
-      const el = dayRefs.current[i];
-      if (!el) continue;
+    let current = "";
+    beadRefs.current.forEach((el, date) => {
       const rect = el.getBoundingClientRect();
       if (rect.top - containerTop <= 60) {
-        currentMonth = format(parseISO(days[i].date), "LLLL yyyy", { locale: ru });
+        current = format(parseISO(date), "LLLL yyyy", { locale: ru });
       }
-    }
-    setStickyHeader(currentMonth);
-  }, [days]);
+    });
+    setStickyHeader(current);
+  }, []);
 
   useEffect(() => {
     const container = scrollRef.current;
@@ -59,11 +76,8 @@ export default function Timeline({ days }: TimelineProps) {
   useEffect(() => {
     const firstActive = days.find((d) => d.active);
     if (firstActive) {
-      const idx = days.findIndex((d) => d.date === firstActive.date);
-      const el = dayRefs.current[idx];
-      if (el) {
-        setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
-      }
+      const el = beadRefs.current.get(firstActive.date);
+      if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     }
   }, [days]);
 
@@ -76,6 +90,123 @@ export default function Timeline({ days }: TimelineProps) {
     setSelectedFile((prev) => (prev?.path === file.path ? null : file));
   };
 
+  // Build rendered elements from segments, tracking month boundaries
+  const elements: ReactNode[] = [];
+  let lastMonthLabel = "";
+
+  segments.forEach((seg, si) => {
+    const dateForMonth =
+      seg.kind === "collapsed" ? seg.firstDate : seg.day.date;
+    const monthLabel = format(parseISO(dateForMonth), "LLLL yyyy", { locale: ru });
+
+    if (monthLabel !== lastMonthLabel) {
+      elements.push(
+        <div
+          key={`month-${monthLabel}-${si}`}
+          className="flex justify-center py-4"
+          style={{ position: "relative", zIndex: 5 }}
+        >
+          <div
+            className="px-4 py-1 rounded-full font-mono text-xs tracking-widest uppercase"
+            style={{
+              background: "var(--cg-month-bg)",
+              border: "1px solid var(--cg-month-border)",
+              color: "var(--cg-month-text)",
+            }}
+          >
+            {monthLabel}
+          </div>
+        </div>
+      );
+      lastMonthLabel = monthLabel;
+    }
+
+    if (seg.kind === "active") {
+      elements.push(
+        <div
+          key={seg.day.date}
+          ref={(el) => {
+            if (el) beadRefs.current.set(seg.day.date, el);
+            else beadRefs.current.delete(seg.day.date);
+          }}
+        >
+          <Bead
+            day={seg.day}
+            isExpanded={expandedDate === seg.day.date}
+            onToggle={() => handleToggle(seg.day.date)}
+            onFileSelect={handleFileSelect}
+            selectedFile={selectedFile}
+          />
+        </div>
+      );
+    } else if (seg.kind === "empty") {
+      elements.push(
+        <div
+          key={seg.day.date}
+          ref={(el) => {
+            if (el) beadRefs.current.set(seg.day.date, el);
+            else beadRefs.current.delete(seg.day.date);
+          }}
+          className="relative flex items-center justify-center"
+          style={{ height: EMPTY_DAY_HEIGHT }}
+        >
+          <div
+            className="rounded-full"
+            style={{
+              width: 6,
+              height: 6,
+              background: "var(--cg-bead-empty-bg)",
+              border: "1px solid var(--cg-bead-empty-border)",
+            }}
+          />
+        </div>
+      );
+    } else {
+      // Collapsed run — render a single vertical bar
+      const barHeight = seg.count * EMPTY_DAY_HEIGHT;
+      const endMonthLabel = format(parseISO(seg.lastDate), "LLLL yyyy", { locale: ru });
+      const spansMonths = endMonthLabel !== monthLabel;
+
+      elements.push(
+        <div
+          key={`collapsed-${seg.firstDate}`}
+          className="relative flex items-center justify-center"
+          style={{ height: barHeight }}
+        >
+          {/* the bar itself */}
+          <motion.div
+            initial={{ scaleY: 0, opacity: 0 }}
+            animate={{ scaleY: 1, opacity: 1 }}
+            transition={{ duration: 0.35, ease: "easeOut" }}
+            style={{
+              width: 6,
+              height: "100%",
+              borderRadius: 3,
+              background: "linear-gradient(to bottom, var(--cg-bead-empty-border), var(--cg-bead-empty-bg), var(--cg-bead-empty-border))",
+              transformOrigin: "top",
+            }}
+          />
+          {/* label to the right */}
+          <span
+            className="absolute font-mono"
+            style={{
+              left: "calc(50% + 12px)",
+              top: "50%",
+              transform: "translateY(-50%)",
+              fontSize: 9,
+              color: "var(--cg-text-legend)",
+              letterSpacing: "0.06em",
+              whiteSpace: "nowrap",
+              opacity: 0.7,
+            }}
+          >
+            {seg.count} дн.{spansMonths ? ` · до ${endMonthLabel}` : ""}
+          </span>
+        </div>
+      );
+    }
+  });
+
   return (
     <div className="flex h-full overflow-hidden" style={{ background: "var(--cg-bg-page)" }}>
       <div
@@ -86,6 +217,7 @@ export default function Timeline({ days }: TimelineProps) {
           transition: "padding-right 0.3s ease",
         }}
       >
+        {/* sticky month header */}
         <div className="sticky top-0 z-30 flex justify-center pointer-events-none" style={{ height: 0 }}>
           <motion.div
             animate={{ opacity: stickyHeader ? 1 : 0, y: stickyHeader ? 0 : -8 }}
@@ -104,6 +236,7 @@ export default function Timeline({ days }: TimelineProps) {
 
         <div className="flex flex-col items-center" style={{ paddingTop: 80, paddingBottom: 80 }}>
           <div className="relative w-full" style={{ maxWidth: 700 }}>
+            {/* center line */}
             <div
               className="absolute left-1/2 top-0 bottom-0"
               style={{
@@ -112,58 +245,7 @@ export default function Timeline({ days }: TimelineProps) {
                 background: `linear-gradient(to bottom, transparent, var(--cg-timeline-line) 5%, var(--cg-timeline-line) 95%, transparent)`,
               }}
             />
-
-            <div className="relative flex flex-col">
-              {(() => {
-                const elements: ReactNode[] = [];
-                let monthGroupIdx = 0;
-
-                days.forEach((day, i) => {
-                  const label = format(parseISO(day.date), "LLLL yyyy", { locale: ru });
-                  if (
-                    monthGroups[monthGroupIdx] &&
-                    monthGroups[monthGroupIdx].startIndex === i
-                  ) {
-                    elements.push(
-                      <div
-                        key={`month-${label}`}
-                        className="flex justify-center py-4"
-                        style={{ position: "relative", zIndex: 5 }}
-                      >
-                        <div
-                          className="px-4 py-1 rounded-full font-mono text-xs tracking-widest uppercase"
-                          style={{
-                            background: "var(--cg-month-bg)",
-                            border: "1px solid var(--cg-month-border)",
-                            color: "var(--cg-month-text)",
-                          }}
-                        >
-                          {label}
-                        </div>
-                      </div>
-                    );
-                    monthGroupIdx++;
-                  }
-
-                  elements.push(
-                    <div
-                      key={day.date}
-                      ref={(el) => { dayRefs.current[i] = el; }}
-                    >
-                      <Bead
-                        day={day}
-                        isExpanded={expandedDate === day.date}
-                        onToggle={() => handleToggle(day.date)}
-                        onFileSelect={handleFileSelect}
-                        selectedFile={selectedFile}
-                      />
-                    </div>
-                  );
-                });
-
-                return elements;
-              })()}
-            </div>
+            <div className="relative flex flex-col">{elements}</div>
           </div>
         </div>
       </div>
