@@ -11,6 +11,7 @@ const COLLAPSE_THRESHOLD = 5;
 
 interface TimelineProps {
   days: TimelineDay[];
+  onRegisterScrollFn?: (fn: (date: string) => void) => void;
 }
 
 type Segment =
@@ -42,7 +43,7 @@ function buildSegments(days: TimelineDay[]): Segment[] {
   return result;
 }
 
-export default function Timeline({ days }: TimelineProps) {
+export default function Timeline({ days, onRegisterScrollFn }: TimelineProps) {
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
   const [selectedFile, setSelectedFile] = useState<TimelineFile | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
@@ -80,6 +81,14 @@ export default function Timeline({ days }: TimelineProps) {
       if (el) setTimeout(() => el.scrollIntoView({ behavior: "smooth", block: "center" }), 300);
     }
   }, [days]);
+
+  useEffect(() => {
+    onRegisterScrollFn?.((date: string) => {
+      const el = beadRefs.current.get(date);
+      if (el) el.scrollIntoView({ behavior: "smooth", block: "center" });
+    });
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   const handleToggle = (date: string) => {
     setExpandedDate((prev) => (prev === date ? null : date));

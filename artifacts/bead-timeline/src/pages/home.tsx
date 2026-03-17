@@ -1,14 +1,20 @@
-import { useState, useMemo, useRef, useEffect } from "react";
+import { useState, useMemo, useRef, useEffect, useCallback } from "react";
 import { Upload, Download, Sun, Moon } from "lucide-react";
 import { parseTimeline, RawData } from "../lib/parseTimeline";
 import timelineData from "../data/timeline-data";
 import Timeline from "../components/Timeline";
+import DateRuler from "../components/DateRuler";
 
 export default function Home() {
   const [rawData, setRawData] = useState<RawData>(timelineData);
   const [isDark, setIsDark] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  const scrollToDateRef = useRef<((date: string) => void) | null>(null);
+
+  const handleRegisterScrollFn = useCallback((fn: (date: string) => void) => {
+    scrollToDateRef.current = fn;
+  }, []);
 
   const days = useMemo(() => parseTimeline(rawData), [rawData]);
 
@@ -199,8 +205,20 @@ export default function Home() {
         onChange={handleFileChange}
       />
 
-      <div style={{ height: loadError ? "calc(100vh - 95px)" : "calc(100vh - 57px)" }}>
-        <Timeline days={days} />
+      <div
+        style={{
+          height: loadError ? "calc(100vh - 95px)" : "calc(100vh - 57px)",
+          display: "flex",
+          flexDirection: "row",
+        }}
+      >
+        <DateRuler
+          days={days}
+          onScrollToDate={(date) => scrollToDateRef.current?.(date)}
+        />
+        <div style={{ flex: 1, minWidth: 0, height: "100%" }}>
+          <Timeline days={days} onRegisterScrollFn={handleRegisterScrollFn} />
+        </div>
       </div>
     </div>
   );

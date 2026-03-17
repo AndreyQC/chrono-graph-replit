@@ -87,6 +87,12 @@
   --cg-sticky-bg: rgba(248,250,252,0.94);
   --cg-sticky-border: rgba(99,102,241,0.4);
   --cg-sticky-text: rgba(99,102,241,0.95);
+  --cg-ruler-bg: #eef2f7;
+  --cg-ruler-border: rgba(203,213,225,0.9);
+  --cg-ruler-line: rgba(148,163,184,0.55);
+  --cg-ruler-tick-empty: rgba(203,213,225,0.9);
+  --cg-ruler-tick-active: #6366f1;
+  --cg-ruler-month: rgba(100,116,139,0.7);
 }
 
 .dark {
@@ -109,6 +115,12 @@
   --cg-sticky-bg: rgba(13,17,23,0.92);
   --cg-sticky-border: rgba(99,102,241,0.3);
   --cg-sticky-text: rgba(199,210,254,0.9);
+  --cg-ruler-bg: #060b14;
+  --cg-ruler-border: rgba(30,41,59,0.9);
+  --cg-ruler-line: rgba(30,41,59,0.9);
+  --cg-ruler-tick-empty: rgba(30,41,59,0.9);
+  --cg-ruler-tick-active: #06b6d4;
+  --cg-ruler-month: rgba(71,85,105,0.85);
 }
 
 /* ── Tailwind / shadcn tokens ─────────────────────────────── */
