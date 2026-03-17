@@ -1,18 +1,85 @@
-import { useMemo } from "react";
-import { parseTimeline } from "../lib/parseTimeline";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { Upload, Download, Sun, Moon } from "lucide-react";
+import { parseTimeline, RawData } from "../lib/parseTimeline";
 import timelineData from "../data/timeline-data";
 import Timeline from "../components/Timeline";
 
 export default function Home() {
-  const days = useMemo(() => parseTimeline(timelineData), []);
+  const [rawData, setRawData] = useState<RawData>(timelineData);
+  const [isDark, setIsDark] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+
+  const days = useMemo(() => parseTimeline(rawData), [rawData]);
+
+  useEffect(() => {
+    const html = document.documentElement;
+    if (isDark) {
+      html.classList.add("dark");
+    } else {
+      html.classList.remove("dark");
+    }
+  }, [isDark]);
+
+  function handleLoadClick() {
+    setLoadError(null);
+    fileInputRef.current?.click();
+  }
+
+  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      try {
+        const parsed = JSON.parse(ev.target?.result as string);
+        if (!parsed.files || !parsed.path) {
+          setLoadError("Некорректный формат JSON");
+          return;
+        }
+        setRawData(parsed as RawData);
+        setLoadError(null);
+      } catch {
+        setLoadError("Ошибка парсинга JSON");
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = "";
+  }
+
+  function handleSave() {
+    const blob = new Blob([JSON.stringify(rawData, null, 2)], { type: "application/json" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `${rawData.path ?? "chrono-graph"}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const btnStyle: React.CSSProperties = {
+    display: "flex",
+    alignItems: "center",
+    gap: 6,
+    padding: "6px 12px",
+    borderRadius: 8,
+    fontSize: 11,
+    fontFamily: "monospace",
+    letterSpacing: "0.06em",
+    cursor: "pointer",
+    border: "1px solid var(--cg-border-header)",
+    background: "transparent",
+    color: "var(--cg-text-subtitle)",
+    transition: "all 0.15s ease",
+  };
 
   return (
-    <div className="h-screen w-full overflow-hidden" style={{ background: "#0a0f1a" }}>
+    <div className="h-screen w-full overflow-hidden" style={{ background: "var(--cg-bg-page)" }}>
       <header
-        className="flex items-center justify-between px-8 py-4 border-b"
+        className="flex items-center justify-between px-6 py-3 border-b"
         style={{
-          borderColor: "rgba(30,41,59,0.8)",
-          background: "rgba(10,15,26,0.95)",
+          borderColor: "var(--cg-border-header)",
+          background: "var(--cg-bg-header)",
           backdropFilter: "blur(12px)",
           position: "sticky",
           top: 0,
@@ -27,6 +94,7 @@ export default function Home() {
               height: 32,
               background: "linear-gradient(135deg, #6366f1, #06b6d4)",
               boxShadow: "0 0 12px rgba(99,102,241,0.5)",
+              flexShrink: 0,
             }}
           >
             <svg width="14" height="18" viewBox="0 0 14 18" fill="none">
@@ -40,42 +108,98 @@ export default function Home() {
           <div>
             <h1
               className="font-mono font-bold tracking-widest uppercase"
-              style={{ fontSize: 13, color: "rgba(226,232,240,0.95)", letterSpacing: "0.12em" }}
+              style={{ fontSize: 13, color: "var(--cg-text-title)", letterSpacing: "0.12em" }}
             >
               chrono-graph
             </h1>
             <p
               className="font-mono"
-              style={{ fontSize: 10, color: "rgba(100,116,139,0.8)", letterSpacing: "0.06em" }}
+              style={{ fontSize: 10, color: "var(--cg-text-subtitle)", letterSpacing: "0.06em" }}
             >
-              07_log · {timelineData.docovarius}
+              {rawData.path} · {rawData.docovarius ?? ""}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-4">
-          <div className="flex items-center gap-2">
-            <div
-              className="rounded-full"
-              style={{ width: 8, height: 8, background: "linear-gradient(135deg, #0891b2, #06b6d4)", boxShadow: "0 0 6px rgba(6,182,212,0.6)" }}
-            />
-            <span style={{ fontSize: 11, color: "rgba(100,116,139,0.8)", fontFamily: "monospace" }}>
-              активный день
-            </span>
+        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3 mr-3">
+            <div className="flex items-center gap-1.5">
+              <div
+                className="rounded-full"
+                style={{ width: 8, height: 8, background: "linear-gradient(135deg, #0891b2, #06b6d4)", boxShadow: "0 0 6px rgba(6,182,212,0.6)", flexShrink: 0 }}
+              />
+              <span style={{ fontSize: 11, color: "var(--cg-text-legend)", fontFamily: "monospace" }}>активный</span>
+            </div>
+            <div className="flex items-center gap-1.5">
+              <div
+                className="rounded-full"
+                style={{ width: 6, height: 6, background: "var(--cg-bead-empty-bg)", border: "1px solid var(--cg-bead-empty-border)", flexShrink: 0 }}
+              />
+              <span style={{ fontSize: 11, color: "var(--cg-text-legend)", fontFamily: "monospace" }}>пустой</span>
+            </div>
           </div>
-          <div className="flex items-center gap-2">
-            <div
-              className="rounded-full"
-              style={{ width: 6, height: 6, background: "rgba(30,41,59,0.9)", border: "1px solid rgba(51,65,85,0.6)" }}
-            />
-            <span style={{ fontSize: 11, color: "rgba(100,116,139,0.8)", fontFamily: "monospace" }}>
-              пустой день
-            </span>
-          </div>
+
+          <div
+            style={{
+              width: 1,
+              height: 20,
+              background: "var(--cg-border-header)",
+              margin: "0 4px",
+            }}
+          />
+
+          <button
+            onClick={handleLoadClick}
+            style={btnStyle}
+            title="Загрузить JSON"
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = "var(--cg-text-title)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(99,102,241,0.5)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = "var(--cg-text-subtitle)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--cg-border-header)"; }}
+          >
+            <Upload size={13} />
+            Загрузить
+          </button>
+
+          <button
+            onClick={handleSave}
+            style={btnStyle}
+            title="Сохранить JSON"
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = "var(--cg-text-title)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(99,102,241,0.5)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = "var(--cg-text-subtitle)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--cg-border-header)"; }}
+          >
+            <Download size={13} />
+            Сохранить
+          </button>
+
+          <button
+            onClick={() => setIsDark(v => !v)}
+            style={{ ...btnStyle, padding: "6px 10px" }}
+            title={isDark ? "Светлая тема" : "Тёмная тема"}
+            onMouseEnter={e => { (e.currentTarget as HTMLButtonElement).style.color = "var(--cg-text-title)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "rgba(99,102,241,0.5)"; }}
+            onMouseLeave={e => { (e.currentTarget as HTMLButtonElement).style.color = "var(--cg-text-subtitle)"; (e.currentTarget as HTMLButtonElement).style.borderColor = "var(--cg-border-header)"; }}
+          >
+            {isDark ? <Sun size={14} /> : <Moon size={14} />}
+          </button>
         </div>
       </header>
 
-      <div style={{ height: "calc(100vh - 61px)" }}>
+      {loadError && (
+        <div
+          className="px-6 py-2 text-xs font-mono flex items-center gap-2"
+          style={{ background: "rgba(239,68,68,0.1)", borderBottom: "1px solid rgba(239,68,68,0.3)", color: "#f87171" }}
+        >
+          <span>⚠</span> {loadError}
+        </div>
+      )}
+
+      <input
+        ref={fileInputRef}
+        type="file"
+        accept=".json,application/json"
+        className="hidden"
+        onChange={handleFileChange}
+      />
+
+      <div style={{ height: loadError ? "calc(100vh - 95px)" : "calc(100vh - 57px)" }}>
         <Timeline days={days} />
       </div>
     </div>

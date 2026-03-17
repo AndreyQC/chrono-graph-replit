@@ -31,8 +31,8 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
           style={{
             width: 6,
             height: 6,
-            background: "rgba(30,41,59,0.9)",
-            border: "1px solid rgba(51,65,85,0.6)",
+            background: "var(--cg-bead-empty-bg)",
+            border: "1px solid var(--cg-bead-empty-border)",
           }}
         />
       </div>
@@ -96,7 +96,7 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
                   width: 12,
                   height: 12,
                   background: "rgba(99,102,241,1)",
-                  border: "2px solid #0d1117",
+                  border: "2px solid var(--cg-bg-page)",
                 }}
               />
             )}
@@ -105,7 +105,7 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
           <div className="flex flex-col items-center mt-1 gap-0.5">
             <span
               className="font-mono uppercase tracking-widest"
-              style={{ fontSize: 8, color: "rgba(100,116,139,0.8)" }}
+              style={{ fontSize: 8, color: "var(--cg-text-legend)" }}
             >
               {weekDay}
             </span>

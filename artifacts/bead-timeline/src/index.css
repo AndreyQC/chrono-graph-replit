@@ -66,8 +66,54 @@
   --radius-xl: calc(var(--radius) + 4px);
 }
 
+/* ── CHRONO-GRAPH theme tokens ───────────────────────────── */
 :root {
-  --button-outline: rgba(255,255,255, .08);
+  --cg-bg-page: #f8fafc;
+  --cg-bg-header: rgba(248,250,252,0.96);
+  --cg-border-header: rgba(203,213,225,0.9);
+  --cg-text-title: rgba(15,23,42,0.95);
+  --cg-text-subtitle: rgba(71,85,105,0.85);
+  --cg-text-legend: rgba(100,116,139,0.8);
+  --cg-timeline-line: rgba(148,163,184,0.45);
+  --cg-bead-empty-bg: rgba(226,232,240,0.9);
+  --cg-bead-empty-border: rgba(148,163,184,0.5);
+  --cg-subbead-bg: rgba(255,255,255,0.92);
+  --cg-preview-bg-start: #ffffff;
+  --cg-preview-bg-end: #f8fafc;
+  --cg-preview-border: rgba(99,102,241,0.25);
+  --cg-month-bg: rgba(248,250,252,0.97);
+  --cg-month-border: rgba(203,213,225,0.7);
+  --cg-month-text: rgba(100,116,139,0.9);
+  --cg-sticky-bg: rgba(248,250,252,0.94);
+  --cg-sticky-border: rgba(99,102,241,0.4);
+  --cg-sticky-text: rgba(99,102,241,0.95);
+}
+
+.dark {
+  --cg-bg-page: #0a0f1a;
+  --cg-bg-header: rgba(10,15,26,0.95);
+  --cg-border-header: rgba(30,41,59,0.8);
+  --cg-text-title: rgba(226,232,240,0.95);
+  --cg-text-subtitle: rgba(100,116,139,0.8);
+  --cg-text-legend: rgba(100,116,139,0.8);
+  --cg-timeline-line: rgba(51,65,85,0.5);
+  --cg-bead-empty-bg: rgba(30,41,59,0.9);
+  --cg-bead-empty-border: rgba(51,65,85,0.6);
+  --cg-subbead-bg: rgba(15,23,42,0.85);
+  --cg-preview-bg-start: #0d1117;
+  --cg-preview-bg-end: #111827;
+  --cg-preview-border: rgba(99,102,241,0.2);
+  --cg-month-bg: rgba(13,17,23,0.95);
+  --cg-month-border: rgba(51,65,85,0.6);
+  --cg-month-text: rgba(100,116,139,0.9);
+  --cg-sticky-bg: rgba(13,17,23,0.92);
+  --cg-sticky-border: rgba(99,102,241,0.3);
+  --cg-sticky-text: rgba(199,210,254,0.9);
+}
+
+/* ── Tailwind / shadcn tokens ─────────────────────────────── */
+:root {
+  --button-outline: rgba(0,0,0, .10);
   --badge-outline: rgba(255,255,255, .05);
   --opaque-button-border-intensity: 9;
   --elevate-1: rgba(255,255,255, .04);

@@ -77,7 +77,7 @@ export default function Timeline({ days }: TimelineProps) {
   };
 
   return (
-    <div className="flex h-screen overflow-hidden" style={{ background: "#0a0f1a" }}>
+    <div className="flex h-full overflow-hidden" style={{ background: "var(--cg-bg-page)" }}>
       <div
         ref={scrollRef}
         className="flex-1 overflow-y-auto relative"
@@ -91,11 +91,11 @@ export default function Timeline({ days }: TimelineProps) {
             animate={{ opacity: stickyHeader ? 1 : 0, y: stickyHeader ? 0 : -8 }}
             className="pointer-events-none mt-4 px-4 py-1.5 rounded-full font-mono text-xs tracking-widest uppercase"
             style={{
-              background: "rgba(13,17,23,0.92)",
-              border: "1px solid rgba(99,102,241,0.3)",
-              color: "rgba(199,210,254,0.9)",
+              background: "var(--cg-sticky-bg)",
+              border: "1px solid var(--cg-sticky-border)",
+              color: "var(--cg-sticky-text)",
               backdropFilter: "blur(12px)",
-              boxShadow: "0 4px 24px rgba(0,0,0,0.5)",
+              boxShadow: "0 4px 24px rgba(0,0,0,0.2)",
             }}
           >
             {stickyHeader}
@@ -109,7 +109,7 @@ export default function Timeline({ days }: TimelineProps) {
               style={{
                 width: 1,
                 transform: "translateX(-50%)",
-                background: "linear-gradient(to bottom, transparent, rgba(30,41,59,0.9) 5%, rgba(51,65,85,0.5) 50%, rgba(30,41,59,0.9) 95%, transparent)",
+                background: `linear-gradient(to bottom, transparent, var(--cg-timeline-line) 5%, var(--cg-timeline-line) 95%, transparent)`,
               }}
             />
 
@@ -133,9 +133,9 @@ export default function Timeline({ days }: TimelineProps) {
                         <div
                           className="px-4 py-1 rounded-full font-mono text-xs tracking-widest uppercase"
                           style={{
-                            background: "rgba(13,17,23,0.95)",
-                            border: "1px solid rgba(51,65,85,0.6)",
-                            color: "rgba(100,116,139,0.9)",
+                            background: "var(--cg-month-bg)",
+                            border: "1px solid var(--cg-month-border)",
+                            color: "var(--cg-month-text)",
                           }}
                         >
                           {label}

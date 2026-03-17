@@ -70,7 +70,7 @@ export default function SubBead({ file, index, side, onClick, selected }: SubBea
         style={{
           background: selected
             ? "rgba(99,102,241,0.15)"
-            : "rgba(15,23,42,0.85)",
+            : "var(--cg-subbead-bg)",
           border: `1px solid ${color}`,
           color: textColor,
           maxWidth: 180,
