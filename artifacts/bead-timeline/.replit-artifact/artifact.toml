@@ -1,0 +1,31 @@
+kind = "web"
+previewPath = "/"
+title = "Vertical Bead Timeline"
+version = "1.0.0"
+id = "artifacts/bead-timeline"
+router = "path"
+
+[[integratedSkills]]
+name = "react-vite"
+version = "1.0.0"
+
+[[services]]
+localPort = 25324
+name = "web"
+paths = ["/"]
+
+[services.development]
+run = "pnpm --filter @workspace/bead-timeline run dev"
+
+[services.env]
+PORT = "25324"
+BASE_PATH = "/"
+
+[services.production]
+build = ["pnpm", "--filter", "@workspace/bead-timeline", "run", "build"]
+publicDir = "artifacts/bead-timeline/dist/public"
+serve = "static"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
