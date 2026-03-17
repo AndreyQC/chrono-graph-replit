@@ -42,7 +42,7 @@ export default function Home() {
               className="font-mono font-bold tracking-widest uppercase"
               style={{ fontSize: 13, color: "rgba(226,232,240,0.95)", letterSpacing: "0.12em" }}
             >
-              Vertical Bead Timeline
+              chrono-graph
             </h1>
             <p
               className="font-mono"

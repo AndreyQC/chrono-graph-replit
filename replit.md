@@ -22,7 +22,7 @@ pnpm workspace monorepo using TypeScript. Each package manages its own dependenc
 artifacts-monorepo/
 ├── artifacts/              # Deployable applications
 │   ├── api-server/         # Express API server
-│   └── bead-timeline/      # Vertical Bead Timeline React app (main app at /)
+│   └── bead-timeline/      # chrono-graph React app (main app at /)
 ├── lib/                    # Shared libraries
 │   ├── api-spec/           # OpenAPI spec + Orval codegen config
 │   ├── api-client-react/   # Generated React Query hooks
@@ -38,7 +38,7 @@ artifacts-monorepo/
 
 ## Artifacts
 
-### `artifacts/bead-timeline` (Vertical Bead Timeline)
+### `artifacts/bead-timeline` (chrono-graph)
 
 Frontend-only React + Vite app. No backend required.
 
