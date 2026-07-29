@@ -32,8 +32,9 @@ export default function LayerTree({ files, color, glow }: LayerTreeProps) {
         style={{ overflow: "hidden" }}
       >
         <div
-          className="flex flex-col gap-0.5 mt-1 ml-1 pl-2 py-1"
+          className="flex flex-col gap-0.5 mt-1 pl-2 py-1"
           style={{
+            width: 132,
             borderLeft: `2px solid ${color}`,
           }}
         >

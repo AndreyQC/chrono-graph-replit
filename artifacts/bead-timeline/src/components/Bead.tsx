@@ -131,8 +131,8 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
           className="flex flex-col items-center"
           style={{ width: CENTER_W, flexShrink: 0 }}
         >
-          {/* bead row: rounded pill + vertical layer dots */}
-          <div className="flex items-center gap-2">
+          {/* bead row: pill centered, layer dots absolutely to the right */}
+          <div className="relative flex items-center justify-center" style={{ width: HEX_W }}>
             <motion.button
               onClick={hasAny ? onToggle : undefined}
               className="relative flex items-center justify-center select-none"
@@ -173,9 +173,12 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
               )}
             </motion.button>
 
-            {/* Vertical column of layer circles */}
+            {/* Vertical column of layer circles — absolutely to the right of the pill */}
             {presentLayers.length > 0 && (
-              <div className="flex flex-col gap-1">
+              <div
+                className="absolute flex flex-col gap-1 items-center"
+                style={{ left: HEX_W + 6, top: "50%", transform: "translateY(-50%)" }}
+              >
                 {presentLayers.map((layer, i) => {
                   const layerData: LayerData = day[layer.key];
                   const hasLayerFiles = layerData.files.length > 0;
