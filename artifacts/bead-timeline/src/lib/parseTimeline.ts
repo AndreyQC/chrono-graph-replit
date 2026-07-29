@@ -45,6 +45,8 @@ export interface TimelineFile {
   name: string;
   ext: string;
   isDir: boolean;
+  size?: number;   // bytes (new format only)
+  mtime?: string;  // ISO datetime (new format only)
   children?: TimelineFile[];
 }
 
@@ -183,6 +185,8 @@ function parseNewFormat(data: NewRawData): TimelineDay[] {
         name,
         ext,
         isDir: false,
+        size: entry.size,
+        mtime: entry.mtime,
       });
     }
   }
