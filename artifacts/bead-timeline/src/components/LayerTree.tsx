@@ -6,6 +6,7 @@ interface LayerTreeProps {
   files: TimelineFile[];
   color: string;
   glow: string;
+  width?: number;
 }
 
 function getIcon(ext: string) {
@@ -19,7 +20,7 @@ function shortName(name: string): string {
   return name.length > 32 ? name.slice(0, 32) + "…" : name;
 }
 
-export default function LayerTree({ files, color, glow }: LayerTreeProps) {
+export default function LayerTree({ files, color, glow, width }: LayerTreeProps) {
   if (files.length === 0) return null;
 
   return (
@@ -34,7 +35,7 @@ export default function LayerTree({ files, color, glow }: LayerTreeProps) {
         <div
           className="flex flex-col gap-0.5 mt-1 pl-2 py-1"
           style={{
-            width: 132,
+            width: width ?? 132,
             borderLeft: `2px solid ${color}`,
           }}
         >

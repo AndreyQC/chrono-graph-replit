@@ -17,8 +17,15 @@ interface BeadProps {
 const HEX_W = 132;
 const HEX_H = 36;
 const CENTER_W = 148;
-
 const DOT_R = 10; // circle diameter
+const DOT_GAP = 6; // gap between pill right edge and dots column
+
+// Horizontal center of the dots column relative to the CENTER_W column's left edge.
+// Used to align the expanded file tree under the dots.
+const DOT_COL_CENTER_X =
+  (CENTER_W - HEX_W) / 2 + HEX_W + DOT_GAP + DOT_R / 2; // ≈ 151px
+const TREE_W = 200; // width of the expanded file tree
+const TREE_ML = DOT_COL_CENTER_X - TREE_W / 2; // marginLeft to center tree under dots
 
 type LayerKey = "gold" | "silver" | "bronze" | "raw";
 
@@ -228,15 +235,24 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
             )}
           </div>
 
-          {/* Layer file tree (expands below bead row) */}
+          {/* Layer file tree — centered under the dots column */}
           <AnimatePresence>
             {openLayerDef && openLayerData && openLayerData.files.length > 0 && (
-              <LayerTree
+              <div
                 key={openLayer!}
-                files={openLayerData.files}
-                color={openLayerDef.color}
-                glow={openLayerDef.glow}
-              />
+                style={{
+                  alignSelf: "flex-start",
+                  marginLeft: TREE_ML,
+                  width: TREE_W,
+                }}
+              >
+                <LayerTree
+                  files={openLayerData.files}
+                  color={openLayerDef.color}
+                  glow={openLayerDef.glow}
+                  width={TREE_W}
+                />
+              </div>
             )}
           </AnimatePresence>
 
