@@ -16,7 +16,6 @@ interface BeadProps {
 const HEX_W = 132;
 const HEX_H = 36;
 const CENTER_W = 148;
-const HEX_CLIP = "polygon(5% 0%, 95% 0%, 100% 50%, 95% 100%, 5% 100%, 0% 50%)";
 
 // Layer bead definitions: highest value (gold) → lowest (raw)
 const LAYERS = [
@@ -115,68 +114,71 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
           className="flex flex-col items-center"
           style={{ width: CENTER_W, flexShrink: 0 }}
         >
-          <motion.button
-            onClick={hasAny ? onToggle : undefined}
-            className="relative flex items-center justify-center select-none"
-            style={{
-              width: HEX_W,
-              height: HEX_H,
-              background: beadGradient,
-              clipPath: HEX_CLIP,
-              cursor: hasAny ? "pointer" : "default",
-              zIndex: 10,
-              filter: isExpanded
-                ? `drop-shadow(0 0 8px ${glowColor})`
-                : `drop-shadow(0 0 5px ${glowColor})`,
-            }}
-            whileHover={hasAny ? { scale: 1.06 } : {}}
-            whileTap={hasAny ? { scale: 0.94 } : {}}
-            animate={isExpanded ? { scale: 1.07 } : { scale: 1 }}
-          >
-            <span
-              className="font-mono font-bold tracking-wider"
-              style={{ fontSize: 10, color: "white", letterSpacing: "0.05em" }}
+          {/* Bead + vertical layer dots on the right */}
+          <div className="flex items-center gap-1.5">
+            <motion.button
+              onClick={hasAny ? onToggle : undefined}
+              className="relative flex items-center justify-center select-none"
+              style={{
+                width: HEX_W,
+                height: HEX_H,
+                background: beadGradient,
+                borderRadius: 10,
+                cursor: hasAny ? "pointer" : "default",
+                zIndex: 10,
+                boxShadow: isExpanded
+                  ? `0 0 12px ${glowColor}`
+                  : `0 0 6px ${glowColor}`,
+              }}
+              whileHover={hasAny ? { scale: 1.06 } : {}}
+              whileTap={hasAny ? { scale: 0.94 } : {}}
+              animate={isExpanded ? { scale: 1.07 } : { scale: 1 }}
             >
-              {day.date}
-            </span>
+              <span
+                className="font-mono font-bold tracking-wider"
+                style={{ fontSize: 10, color: "white", letterSpacing: "0.05em" }}
+              >
+                {day.date}
+              </span>
 
-            {isExpanded && (
-              <motion.div
-                initial={{ scale: 0 }}
-                animate={{ scale: 1 }}
-                className="absolute -bottom-1 -right-2 rounded-full"
-                style={{
-                  width: 10,
-                  height: 10,
-                  background: "#6366f1",
-                  border: "2px solid var(--cg-bg-page)",
-                }}
-              />
-            )}
-          </motion.button>
-
-          {/* Layer sub-beads */}
-          {activeLayers.length > 0 && (
-            <div className="flex items-center gap-1.5 mt-1.5">
-              {activeLayers.map((layer, i) => (
+              {isExpanded && (
                 <motion.div
-                  key={layer.key}
-                  title={layer.label}
-                  initial={{ scale: 0, opacity: 0 }}
-                  animate={{ scale: 1, opacity: 1 }}
-                  transition={{ delay: i * 0.04, duration: 0.2 }}
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  className="absolute -bottom-1 -right-2 rounded-full"
                   style={{
-                    width: DOT_SIZE,
-                    height: DOT_SIZE,
-                    background: layer.bg,
-                    clipPath: DOT_CLIP,
-                    filter: `drop-shadow(0 0 3px ${layer.glow})`,
-                    flexShrink: 0,
+                    width: 10,
+                    height: 10,
+                    background: "#6366f1",
+                    border: "2px solid var(--cg-bg-page)",
                   }}
                 />
-              ))}
-            </div>
-          )}
+              )}
+            </motion.button>
+
+            {/* Layer sub-beads — vertical column to the right */}
+            {activeLayers.length > 0 && (
+              <div className="flex flex-col gap-1">
+                {activeLayers.map((layer, i) => (
+                  <motion.div
+                    key={layer.key}
+                    title={layer.label}
+                    initial={{ scale: 0, opacity: 0 }}
+                    animate={{ scale: 1, opacity: 1 }}
+                    transition={{ delay: i * 0.04, duration: 0.2 }}
+                    style={{
+                      width: DOT_SIZE,
+                      height: DOT_SIZE,
+                      background: layer.bg,
+                      clipPath: DOT_CLIP,
+                      filter: `drop-shadow(0 0 3px ${layer.glow})`,
+                      flexShrink: 0,
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+          </div>
 
           <span
             className="font-mono uppercase tracking-widest mt-1"
