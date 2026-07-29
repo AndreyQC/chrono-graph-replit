@@ -1,9 +1,10 @@
-import { useRef } from "react";
+import { useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { parseISO, format } from "date-fns";
 import { ru } from "date-fns/locale";
-import { TimelineDay, TimelineFile } from "../lib/parseTimeline";
+import { TimelineDay, TimelineFile, LayerData } from "../lib/parseTimeline";
 import SubBead from "./SubBead";
+import LayerTree from "./LayerTree";
 
 interface BeadProps {
   day: TimelineDay;
@@ -17,43 +18,51 @@ const HEX_W = 132;
 const HEX_H = 36;
 const CENTER_W = 148;
 
-// Layer bead definitions: highest value (gold) → lowest (raw)
-const LAYERS = [
+const DOT_R = 10; // circle diameter
+
+type LayerKey = "gold" | "silver" | "bronze" | "raw";
+
+const LAYERS: {
+  key: LayerKey;
+  label: string;
+  color: string;
+  glow: string;
+  bg: string;
+}[] = [
   {
-    key: "hasGold" as const,
+    key: "gold",
     label: "gold",
     color: "#f59e0b",
     glow: "rgba(245,158,11,0.7)",
     bg: "linear-gradient(135deg, #d97706, #f59e0b, #fbbf24)",
   },
   {
-    key: "hasSilver" as const,
+    key: "silver",
     label: "silver",
     color: "#94a3b8",
     glow: "rgba(148,163,184,0.6)",
     bg: "linear-gradient(135deg, #64748b, #94a3b8, #cbd5e1)",
   },
   {
-    key: "hasBronze" as const,
+    key: "bronze",
     label: "bronze",
     color: "#b45309",
     glow: "rgba(180,83,9,0.6)",
     bg: "linear-gradient(135deg, #92400e, #b45309, #d97706)",
   },
   {
-    key: "hasRaw" as const,
+    key: "raw",
     label: "raw",
-    color: "#475569",
-    glow: "rgba(71,85,105,0.6)",
+    color: "#64748b",
+    glow: "rgba(100,116,139,0.55)",
     bg: "linear-gradient(135deg, #0f172a, #1e293b, #334155)",
   },
-] as const;
-
-const DOT_SIZE = 10;
-const DOT_CLIP = "polygon(25% 0%, 75% 0%, 100% 50%, 75% 100%, 25% 100%, 0% 50%)";
+];
 
 export default function Bead({ day, isExpanded, onToggle, onFileSelect, selectedFile }: BeadProps) {
   const ref = useRef<HTMLDivElement>(null);
+  const [openLayer, setOpenLayer] = useState<LayerKey | null>(null);
+
   const date = parseISO(day.date);
   const weekDay = format(date, "EEE", { locale: ru });
 
@@ -84,7 +93,15 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
     ? "linear-gradient(135deg, #4f52d3, #6366f1, #818cf8)"
     : "linear-gradient(135deg, #0891b2, #06b6d4, #22d3ee)";
 
-  const activeLayers = LAYERS.filter((l) => day[l.key]);
+  const presentLayers = LAYERS.filter((l) => day[l.key].present);
+
+  function handleLayerClick(lk: LayerKey, layerData: LayerData) {
+    if (!layerData.files.length) return;
+    setOpenLayer((prev) => (prev === lk ? null : lk));
+  }
+
+  const openLayerDef = openLayer ? LAYERS.find((l) => l.key === openLayer) : null;
+  const openLayerData: LayerData | null = openLayer ? day[openLayer] : null;
 
   return (
     <div ref={ref} className="relative flex items-start justify-center" style={{ minHeight: 60 }}>
@@ -109,13 +126,13 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
           </AnimatePresence>
         </div>
 
-        {/* center — hexagon bead + layer dots */}
+        {/* center column */}
         <div
           className="flex flex-col items-center"
           style={{ width: CENTER_W, flexShrink: 0 }}
         >
-          {/* Bead + vertical layer dots on the right */}
-          <div className="flex items-center gap-1.5">
+          {/* bead row: rounded pill + vertical layer dots */}
+          <div className="flex items-center gap-2">
             <motion.button
               onClick={hasAny ? onToggle : undefined}
               className="relative flex items-center justify-center select-none"
@@ -156,29 +173,69 @@ export default function Bead({ day, isExpanded, onToggle, onFileSelect, selected
               )}
             </motion.button>
 
-            {/* Layer sub-beads — vertical column to the right */}
-            {activeLayers.length > 0 && (
+            {/* Vertical column of layer circles */}
+            {presentLayers.length > 0 && (
               <div className="flex flex-col gap-1">
-                {activeLayers.map((layer, i) => (
-                  <motion.div
-                    key={layer.key}
-                    title={layer.label}
-                    initial={{ scale: 0, opacity: 0 }}
-                    animate={{ scale: 1, opacity: 1 }}
-                    transition={{ delay: i * 0.04, duration: 0.2 }}
-                    style={{
-                      width: DOT_SIZE,
-                      height: DOT_SIZE,
-                      background: layer.bg,
-                      clipPath: DOT_CLIP,
-                      filter: `drop-shadow(0 0 3px ${layer.glow})`,
-                      flexShrink: 0,
-                    }}
-                  />
-                ))}
+                {presentLayers.map((layer, i) => {
+                  const layerData: LayerData = day[layer.key];
+                  const hasLayerFiles = layerData.files.length > 0;
+                  const isOpen = openLayer === layer.key;
+
+                  return (
+                    <motion.button
+                      key={layer.key}
+                      title={`${layer.label}${hasLayerFiles ? ` (${layerData.files.length} файлов)` : ""}`}
+                      initial={{ scale: 0, opacity: 0 }}
+                      animate={{ scale: 1, opacity: 1 }}
+                      transition={{ delay: i * 0.04, duration: 0.2 }}
+                      onClick={hasLayerFiles ? () => handleLayerClick(layer.key, layerData) : undefined}
+                      className="relative flex items-center justify-center select-none"
+                      style={{
+                        width: DOT_R,
+                        height: DOT_R,
+                        borderRadius: "50%",
+                        background: layer.bg,
+                        boxShadow: isOpen
+                          ? `0 0 7px ${layer.glow}`
+                          : `0 0 3px ${layer.glow}`,
+                        cursor: hasLayerFiles ? "pointer" : "default",
+                        flexShrink: 0,
+                        border: isOpen ? `1.5px solid ${layer.color}` : "none",
+                      }}
+                      whileHover={hasLayerFiles ? { scale: 1.2 } : {}}
+                      whileTap={hasLayerFiles ? { scale: 0.9 } : {}}
+                    >
+                      {hasLayerFiles && (
+                        <span
+                          style={{
+                            fontSize: 8,
+                            fontWeight: 700,
+                            color: "rgba(255,255,255,0.9)",
+                            lineHeight: 1,
+                            userSelect: "none",
+                          }}
+                        >
+                          {isOpen ? "−" : "+"}
+                        </span>
+                      )}
+                    </motion.button>
+                  );
+                })}
               </div>
             )}
           </div>
+
+          {/* Layer file tree (expands below bead row) */}
+          <AnimatePresence>
+            {openLayerDef && openLayerData && openLayerData.files.length > 0 && (
+              <LayerTree
+                key={openLayer!}
+                files={openLayerData.files}
+                color={openLayerDef.color}
+                glow={openLayerDef.glow}
+              />
+            )}
+          </AnimatePresence>
 
           <span
             className="font-mono uppercase tracking-widest mt-1"

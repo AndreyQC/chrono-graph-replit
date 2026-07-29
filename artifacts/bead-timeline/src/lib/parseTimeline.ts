@@ -48,15 +48,27 @@ export interface TimelineFile {
   children?: TimelineFile[];
 }
 
+export interface LayerData {
+  /** Whether this layer exists for the day */
+  present: boolean;
+  /** Files in this layer (dirs excluded, sys_metric excluded) */
+  files: TimelineFile[];
+}
+
 export interface TimelineDay {
   date: string;
   active: boolean;
-  // layer flags (new format)
+  // Per-layer data (new format)
+  gold: LayerData;
+  silver: LayerData;
+  bronze: LayerData;
+  raw: LayerData;
+  // Derived flags (convenience)
   hasGold: boolean;
   hasSilver: boolean;
   hasBronze: boolean;
   hasRaw: boolean;
-  // files (old format / compat)
+  // Files (old format compat)
   emailFiles: TimelineFile[];
   otherFiles: TimelineFile[];
 }
@@ -69,7 +81,8 @@ function getExtension(p: string): string {
 }
 
 function getName(p: string): string {
-  return p.split("/").pop() || p;
+  // strip trailing slash, then get last segment
+  return p.replace(/\/$/, "").split("/").pop() || p;
 }
 
 function mapFileNode(node: FileNode): TimelineFile | null {
@@ -93,6 +106,8 @@ function isNewFormat(data: RawData): data is NewRawData {
   return "tree" in data && typeof (data as NewRawData).tree === "object";
 }
 
+const EMPTY_LAYER: LayerData = { present: false, files: [] };
+
 // ── New format parser ────────────────────────────────────────────────────────
 function parseNewFormat(data: NewRawData): TimelineDay[] {
   const proc = data.processing ?? {};
@@ -101,7 +116,7 @@ function parseNewFormat(data: NewRawData): TimelineDay[] {
   const silverLayer = proc.silver_layer ?? "05_silver";
   const goldLayer = proc.gold_layer ?? "03_gold";
 
-  // Collect all YYYY-MM-DD dates that have a top-level dir entry
+  // Collect YYYY-MM-DD dates that have a top-level dir entry
   const dateSet = new Set<string>();
   for (const key of Object.keys(data.tree)) {
     const m = key.match(/^(\d{4}-\d{2}-\d{2})\/$/);
@@ -110,29 +125,66 @@ function parseNewFormat(data: NewRawData): TimelineDay[] {
 
   if (dateSet.size === 0) return [];
 
-  // For each date, detect layers
-  const layerMap = new Map<
-    string,
-    { hasGold: boolean; hasSilver: boolean; hasBronze: boolean; hasRaw: boolean }
-  >();
+  // Build a lookup: date → layer → files
+  type LayerKey = "gold" | "silver" | "bronze" | "raw";
+  const layerNameMap: Record<LayerKey, string> = {
+    gold: goldLayer,
+    silver: silverLayer,
+    bronze: bronzeLayer,
+    raw: rawLayer,
+  };
+
+  const dayMap = new Map<string, Record<LayerKey, { present: boolean; files: TimelineFile[] }>>();
 
   for (const date of dateSet) {
-    const prefix = date + "/";
-    let hasGold = false;
-    let hasSilver = false;
-    let hasBronze = false;
-    let hasRaw = false;
+    dayMap.set(date, {
+      gold: { present: false, files: [] },
+      silver: { present: false, files: [] },
+      bronze: { present: false, files: [] },
+      raw: { present: false, files: [] },
+    });
+  }
 
-    for (const key of Object.keys(data.tree)) {
-      if (!key.startsWith(prefix)) continue;
-      const rest = key.slice(prefix.length);
-      if (rest.startsWith(goldLayer + "/")) hasGold = true;
-      if (rest.startsWith(silverLayer + "/")) hasSilver = true;
-      if (rest.startsWith(bronzeLayer + "/")) hasBronze = true;
-      if (rest.startsWith(rawLayer + "/")) hasRaw = true;
+  for (const [key, entry] of Object.entries(data.tree)) {
+    // Must start with YYYY-MM-DD/
+    const dateMatch = key.match(/^(\d{4}-\d{2}-\d{2})\//);
+    if (!dateMatch) continue;
+    const date = dateMatch[1];
+    const dayEntry = dayMap.get(date);
+    if (!dayEntry) continue;
+
+    const rest = key.slice(date.length + 1); // strip "YYYY-MM-DD/"
+
+    // Determine which layer this belongs to
+    let layerKey: LayerKey | null = null;
+    let layerName = "";
+    for (const [lk, ln] of Object.entries(layerNameMap) as [LayerKey, string][]) {
+      if (rest.startsWith(ln + "/")) {
+        layerKey = lk;
+        layerName = ln;
+        break;
+      }
     }
+    if (!layerKey) continue;
 
-    layerMap.set(date, { hasGold, hasSilver, hasBronze, hasRaw });
+    // Mark layer as present
+    dayEntry[layerKey].present = true;
+
+    // Collect files only (not dirs), excluding sys_metric paths
+    if (entry.type === "file") {
+      const relativePath = rest.slice(layerName.length + 1); // strip "07_bronze/"
+      // Exclude sys_metric
+      if (relativePath.includes("sys_metric")) continue;
+
+      const name = getName(key);
+      const ext = getExtension(key);
+      dayEntry[layerKey].files.push({
+        path: key,
+        name,
+        ext,
+        isDir: false,
+      });
+    }
   }
 
   const sortedDates = Array.from(dateSet).sort();
@@ -142,14 +194,34 @@ function parseNewFormat(data: NewRawData): TimelineDay[] {
   return eachDayOfInterval({ start, end })
     .map((d) => {
       const dateStr = format(d, "yyyy-MM-dd");
-      const layers = layerMap.get(dateStr);
+      const entry = dayMap.get(dateStr);
+      if (!entry) {
+        return {
+          date: dateStr,
+          active: false,
+          gold: EMPTY_LAYER,
+          silver: EMPTY_LAYER,
+          bronze: EMPTY_LAYER,
+          raw: EMPTY_LAYER,
+          hasGold: false,
+          hasSilver: false,
+          hasBronze: false,
+          hasRaw: false,
+          emailFiles: [],
+          otherFiles: [],
+        };
+      }
       return {
         date: dateStr,
-        active: !!layers,
-        hasGold: layers?.hasGold ?? false,
-        hasSilver: layers?.hasSilver ?? false,
-        hasBronze: layers?.hasBronze ?? false,
-        hasRaw: layers?.hasRaw ?? false,
+        active: true,
+        gold: entry.gold,
+        silver: entry.silver,
+        bronze: entry.bronze,
+        raw: entry.raw,
+        hasGold: entry.gold.present,
+        hasSilver: entry.silver.present,
+        hasBronze: entry.bronze.present,
+        hasRaw: entry.raw.present,
         emailFiles: [],
         otherFiles: [],
       };
@@ -203,6 +275,10 @@ function parseOldFormat(data: OldRawData): TimelineDay[] {
       return {
         date: dateStr,
         active: !!dayData,
+        gold: EMPTY_LAYER,
+        silver: EMPTY_LAYER,
+        bronze: EMPTY_LAYER,
+        raw: EMPTY_LAYER,
         hasGold: false,
         hasSilver: false,
         hasBronze: false,
